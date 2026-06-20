@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Honeypot Attack Monitor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0e1a;
+      color: #e0e6f0;
+      font-family: 'Courier New', monospace;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #0d1224;
+      border-bottom: 1px solid #1e3a5f;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      background: #00ff88;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    header h1 { font-size: 18px; color: #00ff88; letter-spacing: 2px; }
+    header span { font-size: 12px; color: #4a6080; margin-left: auto; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding: 24px 32px;
+    }
+
+    .stat-card {
+      background: #0d1224;
+      border: 1px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .stat-card .label {
+      font-size: 11px;
+      color: #4a6080;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+
+    .stat-card .value { font-size: 32px; font-weight: bold; color: #00ff88; }
+    .stat-card.red .value    { color: #ff4560; }
+    .stat-card.yellow .value { color: #ffc107; }
+    .stat-card.blue .value   { color: #00bfff; }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 0 32px 32px;
+    }
+
+    .panel {
+      background: #0d1224;
+      border: 1px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .panel h2 {
+      font-size: 13px;
+      color: #4a6080;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1e3a5f;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: #4a6080; padding: 6px 8px; font-weight: normal; }
+    td { padding: 8px; border-top: 1px solid #131929; }
+    tr:hover td { background: #131929; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .badge.brute   { background: #2d0a0a; color: #ff4560; border: 1px solid #ff4560; }
+    .badge.invalid { background: #2d1a00; color: #ffc107; border: 1px solid #ffc107; }
+    .badge.scan    { background: #0a1a2d; color: #00bfff; border: 1px solid #00bfff; }
+
+    .log-stream {
+      height: 220px;
+      overflow-y: auto;
+      font-size: 12px;
+      color: #4a8060;
+      line-height: 1.8;
+    }
+
+    .log-stream .line       { border-top: 1px solid #0d1a10; padding: 2px 4px; }
+    .log-stream .line.alert { color: #ff4560; }
+    .log-stream .line.warn  { color: #ffc107; }
+
+    .controls {
+      padding: 0 32px 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    #refresh-btn {
+      background: transparent;
+      border: 1px solid #1e3a5f;
+      color: #4a6080;
+      padding: 6px 16px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+
+    #refresh-btn:hover { border-color: #00ff88; color: #00ff88; }
+    .controls span { font-size: 12px; color: #4a6080; }
+
+    .source-badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+      background: #0a1a0a;
+      color: #00ff88;
+      border: 1px solid #00ff88;
+    }
+
+    .source-badge.mock {
+      background: #1a1a0a;
+      color: #ffc107;
+      border-color: #ffc107;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="dot"></div>
+  <h1>HONEYPOT MONITOR</h1>
+  <span id="last-updated">Last updated: --</span>
+</header>
+
+<div class="stats-row">
+  <div class="stat-card red">
+    <div class="label">Total Attacks</div>
+    <div class="value" id="total-attacks">0</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="label">Unique IPs</div>
+    <div class="value" id="unique-ips">0</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="label">Brute Force</div>
+    <div class="value" id="brute-force-count">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Invalid Users</div>
+    <div class="value" id="invalid-user-count">0</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="refresh-btn" onclick="loadData()">↻ Refresh</button>
+  <span id="status-text">Loading...</span>
+  <span id="source-indicator" class="source-badge" style="display:none"></span>
+</div>
+
+<div class="panels">
+  <div class="panel">
+    <h2>Recent Attack Log</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>IP Address</th>
+          <th>User Tried</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody id="attack-table-body">
+        <tr><td colspan="4" style="color:#4a6080;text-align:center;padding:20px;">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Top Attacking IPs</h2>
+    <table>
+      <thead>
+        <tr><th>IP Address</th><th>Count</th><th>Last Seen</th></tr>
+      </thead>
+      <tbody id="ip-table-body">
+        <tr><td colspan="3" style="color:#4a6080;text-align:center;padding:20px;">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel" style="grid-column: 1 / -1;">
+    <h2>Live Log Stream</h2>
+    <div class="log-stream" id="log-stream">
+      <div class="line">[SYSTEM] Honeypot monitor initialized...</div>
+      <div class="line">[SYSTEM] Connecting to API Gateway...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Real API Gateway URL ──
+  const API_URL = "https://h5le0e91ue.execute-api.us-east-1.amazonaws.com/prod/attacks";
+
+  function badgeHtml(type) {
+    const map = {
+      SSH_BRUTE_FORCE: ["brute",   "BRUTE FORCE"],
+      INVALID_USER:    ["invalid", "INVALID USER"],
+      PORT_SCAN:       ["scan",    "PORT SCAN"],
+    };
+    const [cls, label] = map[type] || ["scan", type];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+
+  function fmtTime(iso) {
+    return new Date(iso).toLocaleTimeString("en-US", { hour12: false });
+  }
+
+  function renderAttackTable(data) {
+    if (data.length === 0) {
+      document.getElementById("attack-table-body").innerHTML =
+        `<tr><td colspan="4" style="color:#4a6080;text-align:center;padding:20px;">
+          No attacks logged yet — honeypot is listening...
+        </td></tr>`;
+      return;
+    }
+
+    document.getElementById("attack-table-body").innerHTML =
+      data.slice(0, 10).map(r => `
+        <tr>
+          <td>${fmtTime(r.timestamp)}</td>
+          <td style="color:#00bfff;font-family:monospace">${r.ip_address}</td>
+          <td style="color:#ffc107">${r.username_attempted}</td>
+          <td>${badgeHtml(r.attack_type)}</td>
+        </tr>
+      `).join("");
+  }
+
+  function renderIPTable(data) {
+    if (data.length === 0) {
+      document.getElementById("ip-table-body").innerHTML =
+        `<tr><td colspan="3" style="color:#4a6080;text-align:center;padding:20px;">
+          No IPs logged yet
+        </td></tr>`;
+      return;
+    }
+
+    const counts = {};
+    const lastSeen = {};
+    data.forEach(r => {
+      counts[r.ip_address] = (counts[r.ip_address] || 0) + 1;
+      if (!lastSeen[r.ip_address] || r.timestamp > lastSeen[r.ip_address])
+        lastSeen[r.ip_address] = r.timestamp;
+    });
+
+    document.getElementById("ip-table-body").innerHTML =
+      Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([ip, count]) => `
+          <tr>
+            <td style="color:#00bfff;font-family:monospace">${ip}</td>
+            <td style="color:#ff4560;font-weight:bold">${count}</td>
+            <td style="color:#4a6080">${fmtTime(lastSeen[ip])}</td>
+          </tr>
+        `).join("");
+  }
+
+  function renderStats(data) {
+    document.getElementById("total-attacks").textContent = data.length;
+    document.getElementById("unique-ips").textContent = new Set(data.map(r => r.ip_address)).size;
+    document.getElementById("brute-force-count").textContent = data.filter(r => r.attack_type === "SSH_BRUTE_FORCE").length;
+    document.getElementById("invalid-user-count").textContent = data.filter(r => r.attack_type === "INVALID_USER").length;
+  }
+
+  function setSourceIndicator(isLive) {
+    const el = document.getElementById("source-indicator");
+    el.style.display = "inline";
+    if (isLive) {
+      el.textContent = "● LIVE DATA";
+      el.className = "source-badge";
+    } else {
+      el.textContent = "● MOCK DATA";
+      el.className = "source-badge mock";
+    }
+  }
+
+  function appendLog(message, level = "info") {
+    const stream = document.getElementById("log-stream");
+    const div = document.createElement("div");
+    div.className = `line ${level}`;
+    div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+    stream.appendChild(div);
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  async function loadData() {
+    document.getElementById("status-text").textContent = "Fetching...";
+    let data;
+    let isLive = false;
+
+    try {
+      const res = await fetch(API_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+      isLive = true;
+      appendLog(`Fetched ${data.length} records from AWS DynamoDB`);
+    } catch (e) {
+      appendLog(`API error: ${e.message}`, "alert");
+      data = [];
+    }
+
+    setSourceIndicator(isLive);
+    renderStats(data);
+    renderAttackTable(data);
+    renderIPTable(data);
+
+    document.getElementById("last-updated").textContent =
+      `Last updated: ${new Date().toLocaleTimeString()}`;
+    document.getElementById("status-text").textContent =
+      `${data.length} record${data.length !== 1 ? "s" : ""} loaded`;
+
+    data.slice(0, 3).forEach(r =>
+      appendLog(
+        `Attack from ${r.ip_address} — ${r.attack_type} (user: ${r.username_attempted})`,
+        r.attack_type === "SSH_BRUTE_FORCE" ? "alert" : "warn"
+      )
+    );
+  }
+
+  loadData();
+  setInterval(loadData, 30000);
+</script>
+
+</body>
+</html>
