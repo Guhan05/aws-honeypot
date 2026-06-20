@@ -1,7 +1,0 @@
-[
-  {"timestamp": 1781693681980,      "message": "Failed password for root from 185.220.101.45 port 11111 ssh2"},
-  {"timestamp": 1781693682980, "message": "Failed password for admin from 185.220.101.45 port 11112 ssh2"},
-  {"timestamp": 1781693683980, "message": "Failed password for ubuntu from 185.220.101.45 port 11113 ssh2"},
-  {"timestamp": 1781693684980, "message": "Failed password for pi from 185.220.101.45 port 11114 ssh2"},
-  {"timestamp": 1781693685980, "message": "Failed password for test from 185.220.101.45 port 11115 ssh2"}
-]

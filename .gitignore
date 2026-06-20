@@ -5,14 +5,12 @@
 .terraform.lock.hcl
 *.zip
 
-# AWS
-honeypot-key.pem
+# AWS Credentials and Keys
 *.pem
+*.pem.pub
 
-# Windows
+# Test files
+*.json
+
+# Installers
 *.msi
-test-event*.json
-bulk-test*.json
-t2.json
-t3.json
-t4.json
