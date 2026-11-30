@@ -39,7 +39,13 @@ def lambda_handler(event, context):
         if not ip:
             continue
 
-        attack_type = "SSH_BRUTE_FORCE" if "Failed password" in message else "INVALID_USER"
+        if "Failed password" in message:
+            attack_type = "SSH_BRUTE_FORCE"
+        elif "Invalid user" in message:
+            attack_type = "INVALID_USER"
+        else:
+            continue
+
         user = extract_user(message)
 
         try:

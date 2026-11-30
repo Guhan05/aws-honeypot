@@ -233,6 +233,10 @@
   // ── Real API Gateway URL ──
   const API_URL = "https://h5le0e91ue.execute-api.us-east-1.amazonaws.com/prod/attacks";
 
+  function escapeHtml(value) {
+    return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll(String.fromCharCode(34), "&quot;").replaceAll(String.fromCharCode(39), "&#39;");
+  }
+
   function badgeHtml(type) {
     const map = {
       SSH_BRUTE_FORCE: ["brute",   "BRUTE FORCE"],
@@ -240,7 +244,7 @@
       PORT_SCAN:       ["scan",    "PORT SCAN"],
     };
     const [cls, label] = map[type] || ["scan", type];
-    return `<span class="badge ${cls}">${label}</span>`;
+    return `<span class="badge ${escapeHtml(cls)}">${escapeHtml(label)}</span>`;
   }
 
   function fmtTime(iso) {
@@ -260,8 +264,8 @@
       data.slice(0, 10).map(r => `
         <tr>
           <td>${fmtTime(r.timestamp)}</td>
-          <td style="color:#00bfff;font-family:monospace">${r.ip_address}</td>
-          <td style="color:#ffc107">${r.username_attempted}</td>
+          <td style="color:#00bfff;font-family:monospace">${escapeHtml(r.ip_address)}</td>
+          <td style="color:#ffc107">${escapeHtml(r.username_attempted)}</td>
           <td>${badgeHtml(r.attack_type)}</td>
         </tr>
       `).join("");
@@ -290,7 +294,7 @@
         .slice(0, 8)
         .map(([ip, count]) => `
           <tr>
-            <td style="color:#00bfff;font-family:monospace">${ip}</td>
+            <td style="color:#00bfff;font-family:monospace">${escapeHtml(ip)}</td>
             <td style="color:#ff4560;font-weight:bold">${count}</td>
             <td style="color:#4a6080">${fmtTime(lastSeen[ip])}</td>
           </tr>
