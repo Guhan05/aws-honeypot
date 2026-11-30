@@ -243,7 +243,7 @@
       INVALID_USER:    ["invalid", "INVALID USER"],
       PORT_SCAN:       ["scan",    "PORT SCAN"],
     };
-    const [cls, label] = map[type] || ["scan", escapeHtml(type)];
+    const [cls, label] = map[type] || ["scan", type];
     return `<span class="badge ${escapeHtml(cls)}">${escapeHtml(label)}</span>`;
   }
 
