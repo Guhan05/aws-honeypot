@@ -44,7 +44,7 @@ resource "aws_cloudwatch_metric_alarm" "ssh_brute_force_alarm" {
 resource "aws_cloudwatch_log_subscription_filter" "to_lambda" {
   name            = "honeypot-to-lambda"
   log_group_name  = aws_cloudwatch_log_group.ssh_logs.name
-  filter_pattern  = "Failed password"
+  filter_pattern  = "" # Forward SSH auth logs; the handler selects failed/invalid-user events
   destination_arn = aws_lambda_function.alert_handler.arn
   depends_on      = [aws_lambda_permission.allow_cloudwatch]
 }
