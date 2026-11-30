@@ -29,6 +29,11 @@ def lambda_handler(event, context):
         response = table.scan()
         items = response.get("Items", [])
 
+        # Scan results are paginated at 1 MB; collect every page.
+        while response.get("LastEvaluatedKey"):
+            response = table.scan(ExclusiveStartKey=response["LastEvaluatedKey"])
+            items.extend(response.get("Items", []))
+
         # Sort by timestamp descending (newest first)
         items.sort(key=lambda x: x.get("timestamp", ""), reverse=True)
 
